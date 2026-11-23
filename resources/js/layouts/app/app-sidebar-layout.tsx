@@ -10,12 +10,9 @@ export default function AppSidebarLayout({
 }: AppLayoutProps) {
     return (
         <div className="homecredit h-dvh bg-background">
-            <AppShell variant="sidebar">
+            <AppShell>
                 <AppSidebar />
-                <AppContent
-                    variant="sidebar"
-                    className="min-w-0 overflow-x-clip"
-                >
+                <AppContent className="min-w-0 overflow-x-clip">
                     <AppSidebarHeader breadcrumbs={breadcrumbs} />
                     {children}
                 </AppContent>
