@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Property;
+use App\Http\Requests\PropertyUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -34,30 +34,9 @@ class PropertyController extends Controller
     /**
      * Update the user's property details.
      */
-    public function update(Request $request): RedirectResponse
+    public function update(PropertyUpdateRequest $request): RedirectResponse
     {
-        $validated = $request->validate(
-            [
-                'name' => ['required', 'string', 'max:255'],
-                'address' => ['required', 'string', 'max:255'],
-                'size_sqm' => ['nullable', 'integer', 'min:10', 'max:100000'],
-                'beds' => ['nullable', 'integer', 'min:0', 'max:32'],
-                'baths' => ['nullable', 'integer', 'min:0', 'max:32'],
-                'purchased_at' => ['nullable', 'date', 'before_or_equal:today'],
-                'owners' => ['nullable', 'string', 'max:255'],
-            ],
-            [
-                'name.required' => 'Please give your property a name.',
-                'address.required' => 'The property address is required.',
-                'size_sqm.min' => 'Size must be at least 10 m².',
-                'size_sqm.max' => 'Size can’t exceed 100,000 m².',
-                'beds.max' => 'Beds can’t exceed 32.',
-                'baths.max' => 'Baths can’t exceed 32.',
-                'purchased_at.before_or_equal' => 'Purchase date can’t be in the future.',
-            ],
-        );
-
-        $property = $request->user()->property()->updateOrCreate([], $validated);
+        $request->user()->property()->updateOrCreate([], $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Property updated.')]);
 

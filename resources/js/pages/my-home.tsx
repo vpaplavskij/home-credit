@@ -34,18 +34,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { propertyFormRows } from '@/lib/property-fields';
 import { myHome } from '@/routes';
-
-type Property = {
-    id: number;
-    name: string;
-    address: string;
-    size_sqm: number | null;
-    beds: number | null;
-    baths: number | null;
-    purchased_at: string | null;
-    owners: string | null;
-};
+import type { Property } from '@/types';
 
 const checklist = [
     { label: 'Ownership verified', done: true },
@@ -56,10 +47,6 @@ const checklist = [
 
 export default function MyHome({ property }: { property: Property | null }) {
     const [open, setOpen] = useState(false);
-
-    // Same bounds the server enforces; the browser stops obvious mistakes
-    // before a round-trip, the server stays the source of truth.
-    const today = new Date().toISOString().slice(0, 10);
 
     const details = [
         { icon: MapPin, label: 'Address', value: property?.address ?? '—' },
@@ -141,156 +128,68 @@ export default function MyHome({ property }: { property: Property | null }) {
                                 >
                                     {({ errors }) => (
                                         <>
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="name">
-                                                    Property name
-                                                </Label>
-                                                <Input
-                                                    id="name"
-                                                    name="name"
-                                                    defaultValue={
-                                                        property?.name ?? ''
+                                            {propertyFormRows.map((row) => (
+                                                <div
+                                                    key={row[0].name}
+                                                    className={
+                                                        row.length > 1
+                                                            ? 'grid grid-cols-3 gap-4'
+                                                            : 'grid gap-2'
                                                     }
-                                                    required
-                                                    maxLength={255}
-                                                    aria-invalid={!!errors.name}
-                                                />
-                                                <InputError
-                                                    message={errors.name}
-                                                />
-                                            </div>
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="address">
-                                                    Address
-                                                </Label>
-                                                <Input
-                                                    id="address"
-                                                    name="address"
-                                                    defaultValue={
-                                                        property?.address ?? ''
-                                                    }
-                                                    required
-                                                    maxLength={255}
-                                                    aria-invalid={
-                                                        !!errors.address
-                                                    }
-                                                />
-                                                <InputError
-                                                    message={errors.address}
-                                                />
-                                            </div>
-                                            <div className="grid grid-cols-3 gap-4">
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="size_sqm">
-                                                        Size (m²)
-                                                    </Label>
-                                                    <Input
-                                                        id="size_sqm"
-                                                        name="size_sqm"
-                                                        type="number"
-                                                        min={10}
-                                                        max={100000}
-                                                        defaultValue={
-                                                            property?.size_sqm ??
-                                                            ''
-                                                        }
-                                                        aria-invalid={
-                                                            !!errors.size_sqm
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.size_sqm
-                                                        }
-                                                    />
+                                                >
+                                                    {row.map((field) => (
+                                                        <div
+                                                            key={field.name}
+                                                            className="grid gap-2"
+                                                        >
+                                                            <Label
+                                                                htmlFor={
+                                                                    field.name
+                                                                }
+                                                            >
+                                                                {field.label}
+                                                            </Label>
+                                                            <Input
+                                                                id={field.name}
+                                                                name={
+                                                                    field.name
+                                                                }
+                                                                type={
+                                                                    field.type
+                                                                }
+                                                                required={
+                                                                    field.required
+                                                                }
+                                                                min={field.min}
+                                                                max={field.max}
+                                                                maxLength={
+                                                                    field.maxLength
+                                                                }
+                                                                defaultValue={
+                                                                    property?.[
+                                                                        field
+                                                                            .name
+                                                                    ] ?? ''
+                                                                }
+                                                                aria-invalid={
+                                                                    !!errors[
+                                                                        field
+                                                                            .name
+                                                                    ]
+                                                                }
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    errors[
+                                                                        field
+                                                                            .name
+                                                                    ]
+                                                                }
+                                                            />
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="beds">
-                                                        Beds
-                                                    </Label>
-                                                    <Input
-                                                        id="beds"
-                                                        name="beds"
-                                                        type="number"
-                                                        min={0}
-                                                        max={32}
-                                                        defaultValue={
-                                                            property?.beds ?? ''
-                                                        }
-                                                        aria-invalid={
-                                                            !!errors.beds
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={errors.beds}
-                                                    />
-                                                </div>
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="baths">
-                                                        Baths
-                                                    </Label>
-                                                    <Input
-                                                        id="baths"
-                                                        name="baths"
-                                                        type="number"
-                                                        min={0}
-                                                        max={32}
-                                                        defaultValue={
-                                                            property?.baths ??
-                                                            ''
-                                                        }
-                                                        aria-invalid={
-                                                            !!errors.baths
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={errors.baths}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="purchased_at">
-                                                    Purchased
-                                                </Label>
-                                                <Input
-                                                    id="purchased_at"
-                                                    name="purchased_at"
-                                                    type="date"
-                                                    min={`${new Date().getFullYear() - 50}-01-01`}
-                                                    max={today}
-                                                    defaultValue={
-                                                        property?.purchased_at ??
-                                                        ''
-                                                    }
-                                                    aria-invalid={
-                                                        !!errors.purchased_at
-                                                    }
-                                                />
-                                                <InputError
-                                                    message={
-                                                        errors.purchased_at
-                                                    }
-                                                />
-                                            </div>
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="owners">
-                                                    Owners
-                                                </Label>
-                                                <Input
-                                                    id="owners"
-                                                    name="owners"
-                                                    defaultValue={
-                                                        property?.owners ?? ''
-                                                    }
-                                                    maxLength={255}
-                                                    aria-invalid={
-                                                        !!errors.owners
-                                                    }
-                                                />
-                                                <InputError
-                                                    message={errors.owners}
-                                                />
-                                            </div>
+                                            ))}
                                             <DialogFooter className="mt-2">
                                                 <Button type="submit">
                                                     Save changes

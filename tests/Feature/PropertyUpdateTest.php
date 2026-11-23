@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Requests\PropertyUpdateRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -90,20 +91,20 @@ class PropertyUpdateTest extends TestCase
         $this->actingAs($user)->put('/my-home', [
             'name' => 'Tiny Shack',
             'address' => '1 Small St',
-            'size_sqm' => 5, // below min of 10
+            'size_sqm' => PropertyUpdateRequest::SIZE_MIN - 1,
         ])->assertSessionHasErrors('size_sqm');
 
         $this->actingAs($user)->put('/my-home', [
             'name' => 'Mega Estate',
             'address' => '1 Big Ave',
-            'size_sqm' => 200000, // above max of 100000
+            'size_sqm' => PropertyUpdateRequest::SIZE_MAX + 1,
         ])->assertSessionHasErrors('size_sqm');
 
         // A valid size still saves fine.
         $this->actingAs($user)->put('/my-home', [
             'name' => 'Normal House',
             'address' => '1 Ok Rd',
-            'size_sqm' => 120,
+            'size_sqm' => PropertyUpdateRequest::SIZE_MIN,
         ])->assertRedirect(route('my-home'));
     }
 
@@ -125,6 +126,26 @@ class PropertyUpdateTest extends TestCase
         ])->assertRedirect(route('my-home'));
     }
 
+    public function test_purchased_at_cannot_be_older_than_the_floor(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->put('/my-home', [
+            'name' => 'Ancient Castle',
+            'address' => '1 Medieval Rd',
+            'purchased_at' => now()
+                ->subYears(PropertyUpdateRequest::PURCHASE_FLOOR_YEARS + 1)
+                ->format('Y-m-d'),
+        ])->assertSessionHasErrors('purchased_at');
+
+        // Exactly at the floor is accepted.
+        $this->actingAs($user)->put('/my-home', [
+            'name' => 'Old Villa',
+            'address' => '1 Century St',
+            'purchased_at' => PropertyUpdateRequest::purchaseFloor(),
+        ])->assertRedirect(route('my-home'));
+    }
+
     public function test_beds_and_baths_must_be_within_bounds(): void
     {
         $user = User::factory()->create();
@@ -132,13 +153,13 @@ class PropertyUpdateTest extends TestCase
         $this->actingAs($user)->put('/my-home', [
             'name' => 'Many Rooms',
             'address' => '1 Big House',
-            'beds' => 40, // above max of 32
+            'beds' => PropertyUpdateRequest::ROOMS_MAX + 1,
         ])->assertSessionHasErrors('beds');
 
         $this->actingAs($user)->put('/my-home', [
             'name' => 'Many Baths',
             'address' => '1 Spa House',
-            'baths' => 40, // above max of 32
+            'baths' => PropertyUpdateRequest::ROOMS_MAX + 1,
         ])->assertSessionHasErrors('baths');
     }
 
