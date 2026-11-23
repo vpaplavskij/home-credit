@@ -12,6 +12,12 @@ use Inertia\Response;
 
 class DocumentController extends Controller
 {
+    /** The bundled example sheet, read from the storage root. */
+    private const EXAMPLE_FILE = 'buildng-tame-example-en.xlsx';
+
+    /** Display name of the seeded example document. */
+    private const EXAMPLE_NAME = 'Swedbank cost estimate';
+
     /**
      * Show the documents page.
      */
@@ -22,13 +28,7 @@ class DocumentController extends Controller
                 ->documents()
                 ->latest()
                 ->get()
-                ->map(fn (Document $document) => [
-                    'id' => $document->id,
-                    'name' => $document->name,
-                    'size' => $document->size,
-                    'mime_type' => $document->mime_type,
-                    'created_at' => $document->created_at?->toDateString(),
-                ]),
+                ->map($this->payload(...)),
         ]);
     }
 
@@ -38,27 +38,26 @@ class DocumentController extends Controller
     public function storeExample(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $name = 'Swedbank cost estimate';
 
-        if ($user->documents()->where('name', $name)->exists()) {
+        if ($user->documents()->where('name', self::EXAMPLE_NAME)->exists()) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('Already in your credit file.')]);
 
             return to_route('documents.index');
         }
 
-        $content = file_get_contents(storage_path('buildng-tame-example-en.xlsx'));
+        $content = file_get_contents(storage_path(self::EXAMPLE_FILE));
 
         if ($content === false) {
-            abort(500);
+            abort(500, 'The bundled example document is missing.');
         }
 
         $path = "documents/{$user->id}/swedbank-cost-estimate.xlsx";
 
         // Row first, file second: if the write fails, the transaction rolls
         // the row back, so a crash can't leave an orphan file behind.
-        DB::transaction(function () use ($user, $name, $path, $content) {
+        DB::transaction(function () use ($user, $path, $content) {
             $user->documents()->create([
-                'name' => $name,
+                'name' => self::EXAMPLE_NAME,
                 'path' => $path,
                 'size' => strlen($content),
                 'mime_type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -80,13 +79,7 @@ class DocumentController extends Controller
         $document = $request->user()->documents()->findOrFail($documentId);
 
         return Inertia::render('documents/edit', [
-            'document' => [
-                'id' => $document->id,
-                'name' => $document->name,
-                'size' => $document->size,
-                'mime_type' => $document->mime_type,
-                'created_at' => $document->created_at?->toDateString(),
-            ],
+            'document' => $this->payload($document),
         ]);
     }
 
@@ -97,12 +90,9 @@ class DocumentController extends Controller
     {
         $document = $request->user()->documents()->findOrFail($documentId);
 
-        $request->validate([
+        $document->update($request->validate([
             'name' => ['required', 'string', 'max:255'],
-        ]);
-
-        $document->name = $request->input('name');
-        $document->save();
+        ]));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Document updated.')]);
 
@@ -110,7 +100,7 @@ class DocumentController extends Controller
     }
 
     /**
-     * Delete a document.
+     * Delete a document and its file.
      */
     public function destroy(Request $request, int $documentId): RedirectResponse
     {
@@ -123,5 +113,20 @@ class DocumentController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Document deleted.')]);
 
         return to_route('documents.index');
+    }
+
+    /**
+     * The document fields the frontend renders.
+     *
+     * @return array<string, mixed>
+     */
+    private function payload(Document $document): array
+    {
+        return [
+            'id' => $document->id,
+            'name' => $document->name,
+            'size' => $document->size,
+            'created_at' => $document->created_at?->toDateString(),
+        ];
     }
 }

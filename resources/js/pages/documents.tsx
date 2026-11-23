@@ -1,6 +1,6 @@
-import { Head, router } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { Pencil, UploadCloud } from 'lucide-react';
-import { toast } from 'sonner';
+import DocumentController from '@/actions/App/Http/Controllers/DocumentController';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,29 +10,12 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { destroy, edit, example, index } from '@/routes/documents';
-
-type Document = {
-    id: number;
-    name: string;
-    size: number;
-    mime_type: string | null;
-    created_at: string | null;
-};
-
-function formatBytes(bytes: number): string {
-    if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MB`;
-    if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${bytes} B`;
-}
-
-function formatDate(date: string | null): string {
-    if (!date) return 'Not uploaded yet';
-    return `Uploaded ${date}`;
-}
+import { formatBytes, uploadedOn } from '@/lib/format';
+import { edit, index } from '@/routes/documents';
+import type { Document } from '@/types';
 
 export default function Documents({ documents }: { documents: Document[] }) {
-    const verified = 0; // TODO: wire up verification status once review flow is built
+    const count = documents.length;
 
     return (
         <>
@@ -45,9 +28,9 @@ export default function Documents({ documents }: { documents: Document[] }) {
                             <div>
                                 <CardTitle>Your credit file</CardTitle>
                                 <CardDescription className="mt-1">
-                                    {verified} of {documents.length} required
-                                    documents verified. Keep this list complete
-                                    to speed up approval.
+                                    {count === 0
+                                        ? 'Nothing on file yet. Add your bank cost estimates to speed up approval.'
+                                        : `${count} document${count === 1 ? '' : 's'} on file. Keep this list complete to speed up approval.`}
                                 </CardDescription>
                             </div>
                             <Badge
@@ -58,33 +41,17 @@ export default function Documents({ documents }: { documents: Document[] }) {
                             </Badge>
                         </div>
                     </CardHeader>
-                    <CardContent className="flex flex-wrap items-center gap-3">
-                        <Button
-                            size="sm"
-                            type="button"
-                            onClick={() =>
-                                router.post(
-                                    example.url(),
-                                    {},
-                                    {
-                                        preserveScroll: true,
-                                        onSuccess: () =>
-                                            router.visit(index.url()),
-                                    },
-                                )
-                            }
+                    <CardContent>
+                        <Form
+                            {...DocumentController.storeExample.form()}
+                            options={{ preserveScroll: true }}
+                            className="flex flex-wrap items-center gap-3"
                         >
-                            <UploadCloud />
-                            Add Swedbank cost estimate
-                        </Button>
-                        <Button size="sm" type="button" disabled>
-                            <UploadCloud />
-                            Add Seb cost estimate
-                        </Button>
-                        <Button size="sm" type="button" disabled>
-                            <UploadCloud />
-                            Add Luminor cost estimate
-                        </Button>
+                            <Button size="sm" type="submit">
+                                <UploadCloud />
+                                Add Swedbank cost estimate
+                            </Button>
+                        </Form>
                     </CardContent>
                 </Card>
 
@@ -96,11 +63,6 @@ export default function Documents({ documents }: { documents: Document[] }) {
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-1 px-3 pt-2">
-                        {documents.length === 0 && (
-                            <p className="px-2 py-4 text-sm text-muted-foreground">
-                                No documents uploaded yet.
-                            </p>
-                        )}
                         {documents.map((doc) => (
                             <div
                                 key={doc.id}
@@ -115,7 +77,7 @@ export default function Documents({ documents }: { documents: Document[] }) {
                                     </p>
                                     <p className="text-xs text-muted-foreground">
                                         {formatBytes(doc.size)} ·{' '}
-                                        {formatDate(doc.created_at)}
+                                        {uploadedOn(doc.created_at)}
                                     </p>
                                 </div>
                                 <Badge
@@ -124,34 +86,27 @@ export default function Documents({ documents }: { documents: Document[] }) {
                                 >
                                     Pending review
                                 </Badge>
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    type="button"
-                                    onClick={() => router.get(edit.url(doc.id))}
-                                >
-                                    <Pencil className="size-3.5" />
-                                    Edit
+                                <Button asChild size="sm" variant="ghost">
+                                    <Link href={edit.url(doc.id)} prefetch>
+                                        <Pencil className="size-3.5" />
+                                        Edit
+                                    </Link>
                                 </Button>
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    type="button"
-                                    onClick={() => {
-                                        router.delete(destroy.url(doc.id), {
-                                            preserveScroll: true,
-                                            onSuccess: () => {
-                                                toast.success(
-                                                    'Document deleted.',
-                                                );
-                                                router.visit(index.url());
-                                            },
-                                        });
-                                    }}
-                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                <Form
+                                    {...DocumentController.destroy.form({
+                                        document: doc.id,
+                                    })}
+                                    options={{ preserveScroll: true }}
                                 >
-                                    Delete
-                                </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        type="submit"
+                                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    >
+                                        Delete
+                                    </Button>
+                                </Form>
                             </div>
                         ))}
                     </CardContent>
@@ -165,7 +120,7 @@ Documents.layout = {
     breadcrumbs: [
         {
             title: 'Documents',
-            href: '/documents',
+            href: index.url(),
         },
     ],
 };

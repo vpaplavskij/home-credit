@@ -14,13 +14,11 @@ class DashboardController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $property = $user->property()->first();
-        $documentsCount = $user->documents()->count();
 
         return Inertia::render('dashboard', [
             'userName' => $user->name,
-            'hasProperty' => $property !== null,
-            'documentsCount' => $documentsCount,
+            'hasProperty' => $user->property()->exists(),
+            'documentsCount' => $user->documents()->count(),
         ]);
     }
 }

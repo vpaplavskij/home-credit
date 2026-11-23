@@ -1,7 +1,6 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useRef } from 'react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft, UploadCloud } from 'lucide-react';
-import { toast } from 'sonner';
+import DocumentController from '@/actions/App/Http/Controllers/DocumentController';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import InputError from '@/components/input-error';
@@ -14,53 +13,11 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit, index, update } from '@/routes/documents';
-
-type Document = {
-    id: number;
-    name: string;
-    size: number;
-    mime_type: string | null;
-    created_at: string | null;
-};
-
-function formatBytes(bytes: number): string {
-    if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MB`;
-    if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${bytes} B`;
-}
-
-function formatDate(date: string | null): string {
-    if (!date) return 'Not uploaded yet';
-    return `Uploaded ${date}`;
-}
+import { formatBytes, uploadedOn } from '@/lib/format';
+import { edit, index } from '@/routes/documents';
+import type { Document } from '@/types';
 
 export default function EditDocument({ document }: { document: Document }) {
-    const formRef = useRef<HTMLFormElement>(null);
-    const { errors } = usePage<{ errors?: Record<string, string> }>().props;
-
-    const handleSubmit = () => {
-        const form = formRef.current;
-        if (!form) return;
-
-        const data = new FormData(form);
-        const name = String(data.get('name') ?? '');
-
-        // Client-side mirror of the server rules; server is the source of truth.
-        if (!name.trim()) {
-            toast.error('Please give the document a name.');
-            return;
-        }
-
-        router.put(update.url(document.id), data, {
-            preserveScroll: true,
-            onSuccess: () => {
-                toast.success('Document updated.');
-                router.visit(index.url());
-            },
-        });
-    };
-
     return (
         <>
             <Head title={`Edit ${document.name}`} />
@@ -82,7 +39,7 @@ export default function EditDocument({ document }: { document: Document }) {
                                 </p>
                                 <p className="text-xs text-muted-foreground">
                                     {formatBytes(document.size)} ·{' '}
-                                    {formatDate(document.created_at)}
+                                    {uploadedOn(document.created_at)}
                                 </p>
                             </div>
                             <Badge
@@ -103,38 +60,46 @@ export default function EditDocument({ document }: { document: Document }) {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form
-                            ref={formRef}
+                        <Form
+                            {...DocumentController.update.form({
+                                document: document.id,
+                            })}
+                            options={{ preserveScroll: true }}
                             className="grid gap-5"
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                handleSubmit();
-                            }}
                         >
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input
-                                    id="name"
-                                    name="name"
-                                    defaultValue={document.name}
-                                    required
-                                    aria-invalid={!!errors?.name}
-                                />
-                                <InputError message={errors?.name} />
-                            </div>
+                            {({ errors }) => (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="name">Name</Label>
+                                        <Input
+                                            id="name"
+                                            name="name"
+                                            defaultValue={document.name}
+                                            required
+                                            maxLength={255}
+                                            aria-invalid={!!errors.name}
+                                        />
+                                        <InputError message={errors.name} />
+                                    </div>
 
-                            <div className="flex items-center gap-3">
-                                <Button type="submit">Save changes</Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => router.visit(index.url())}
-                                >
-                                    <ArrowLeft />
-                                    Back to documents
-                                </Button>
-                            </div>
-                        </form>
+                                    <div className="flex items-center gap-3">
+                                        <Button type="submit">
+                                            Save changes
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            asChild
+                                        >
+                                            <Link href={index.url()} prefetch>
+                                                <ArrowLeft />
+                                                Back to documents
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
                     </CardContent>
                 </Card>
             </div>
