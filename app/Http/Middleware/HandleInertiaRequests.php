@@ -33,6 +33,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => $request->cookie('sidebar_state') !== 'false',
             'appearance' => $request->cookie('appearance') ?: 'system',
+            'palette' => HandleAppearance::normalizePalette($request->cookie('palette')),
         ];
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-class DocumentUploadTest extends TestCase
+class DocumentSeedTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -21,7 +21,7 @@ class DocumentUploadTest extends TestCase
         $this->actingAs(User::factory()->create());
     }
 
-    public function test_user_can_add_example_swedbank_estimate()
+    public function test_user_can_add_example_swedbank_estimate(): void
     {
         $response = $this->post('/documents/example');
 
@@ -36,7 +36,7 @@ class DocumentUploadTest extends TestCase
         Storage::disk('local')->assertExists('documents/'.auth()->id().'/swedbank-cost-estimate.xlsx');
     }
 
-    public function test_example_swedbank_estimate_is_not_added_twice()
+    public function test_example_swedbank_estimate_is_not_added_twice(): void
     {
         $this->post('/documents/example');
         $response = $this->post('/documents/example');
@@ -49,7 +49,7 @@ class DocumentUploadTest extends TestCase
         $this->assertSame(1, Document::where('name', 'Swedbank cost estimate')->count());
     }
 
-    public function test_user_can_delete_document()
+    public function test_user_can_delete_document(): void
     {
         $document = Document::factory()->create([
             'user_id' => auth()->id(),
@@ -65,7 +65,7 @@ class DocumentUploadTest extends TestCase
         Storage::disk('local')->assertMissing($document->path);
     }
 
-    public function test_user_can_rename_document()
+    public function test_user_can_rename_document(): void
     {
         $document = Document::factory()->create([
             'user_id' => auth()->id(),
@@ -83,7 +83,7 @@ class DocumentUploadTest extends TestCase
         ]);
     }
 
-    public function test_user_cannot_update_others_document()
+    public function test_user_cannot_update_others_document(): void
     {
         $other = User::factory()->create();
         $document = Document::factory()->create(['user_id' => $other->id]);
@@ -95,7 +95,7 @@ class DocumentUploadTest extends TestCase
         $response->assertNotFound();
     }
 
-    public function test_update_requires_name()
+    public function test_update_requires_name(): void
     {
         $document = Document::factory()->create([
             'user_id' => auth()->id(),

@@ -1,6 +1,9 @@
+import { usePage } from '@inertiajs/react';
 import { useSyncExternalStore } from 'react';
+import { setCookie } from '@/lib/cookie';
+import { normalizePalette, type Palette } from '@/lib/palette';
 
-export type Palette = 'steel' | 'terracotta' | 'forest';
+export type { Palette };
 
 export type UsePaletteReturn = {
     readonly palette: Palette;
@@ -10,25 +13,12 @@ export type UsePaletteReturn = {
 const listeners = new Set<() => void>();
 let currentPalette: Palette = 'steel';
 
-const setCookie = (name: string, value: string, days = 365): void => {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    const maxAge = days * 24 * 60 * 60;
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
-};
-
 const getStoredPalette = (): Palette => {
     if (typeof window === 'undefined') {
         return 'steel';
     }
 
-    const stored = localStorage.getItem('palette');
-
-    return stored === 'terracotta' || stored === 'forest' || stored === 'steel'
-        ? stored
-        : 'steel';
+    return normalizePalette(localStorage.getItem('palette'));
 };
 
 const applyPalette = (palette: Palette): void => {
@@ -57,10 +47,14 @@ export function initializePalette(): void {
 }
 
 export function usePalette(): UsePaletteReturn {
+    // During SSR, resolve from the shared prop (HandleInertiaRequests reads the
+    // cookie server-side) so the snapshot matches the rendered data-palette.
+    const { props } = usePage<{ palette?: string }>();
+
     const palette: Palette = useSyncExternalStore(
         subscribe,
         () => currentPalette,
-        () => 'steel',
+        () => normalizePalette(props.palette ?? null),
     );
 
     const updatePalette = (next: Palette): void => {

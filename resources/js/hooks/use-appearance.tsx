@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { getCookieValue, setCookie } from '@/lib/cookie';
 
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
@@ -12,31 +13,12 @@ export type UseAppearanceReturn = {
 const listeners = new Set<() => void>();
 let currentAppearance: Appearance = 'system';
 
-const getCookieValue = (name: string): string | null => {
-    if (typeof document === 'undefined') {
-        return null;
-    }
-    const match = document.cookie.match(
-        new RegExp('(^| )' + name + '=([^;]+)'),
-    );
-    return match ? match[2] : null;
-};
-
 const prefersDark = (): boolean => {
     if (typeof window === 'undefined') {
         return false;
     }
 
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
-};
-
-const setCookie = (name: string, value: string, days = 365): void => {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    const maxAge = days * 24 * 60 * 60;
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
 };
 
 const getStoredAppearance = (): Appearance => {
@@ -50,8 +32,7 @@ const getStoredAppearance = (): Appearance => {
 const isDarkMode = (appearance: Appearance): boolean => {
     // During SSR, use the saved cookie preference so server and client resolve consistently.
     if (typeof window === 'undefined') {
-        const saved = getCookieValue('appearance');
-        return saved === 'dark';
+        return getCookieValue('appearance') === 'dark';
     }
 
     return appearance === 'dark' || (appearance === 'system' && prefersDark());

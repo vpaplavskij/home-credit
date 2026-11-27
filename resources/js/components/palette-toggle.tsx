@@ -1,6 +1,7 @@
 import { Leaf, Palette as PaletteIcon, SwatchBook } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
-import { usePalette, type Palette } from '@/hooks/use-palette';
+import { usePalette } from '@/hooks/use-palette';
+import { PALETTES, type Palette } from '@/lib/palette';
 import { cn } from '@/lib/utils';
 
 const palettes: Record<Palette, { icon: typeof PaletteIcon; label: string }> = {
@@ -9,15 +10,14 @@ const palettes: Record<Palette, { icon: typeof PaletteIcon; label: string }> = {
     forest: { icon: Leaf, label: 'Forest palette' },
 };
 
-const order: Palette[] = ['steel', 'terracotta', 'forest'];
-
 export default function PaletteToggle({
     className = '',
     ...props
 }: HTMLAttributes<HTMLButtonElement>) {
     const { palette, updatePalette } = usePalette();
 
-    const next = order[(order.indexOf(palette) + 1) % order.length];
+    const index = PALETTES.indexOf(palette);
+    const next = PALETTES[(index + 1) % PALETTES.length];
     const Icon = palettes[next].icon;
     const label = `Switch to ${palettes[next].label.toLowerCase()}`;
 

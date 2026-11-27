@@ -38,6 +38,26 @@ export default function Dashboard({
     const fileComplete =
         hasProperty && documentsCount >= MIN_DOCUMENTS_FOR_REVIEW;
 
+    const nextStep = !hasProperty
+        ? {
+              value: 'Add your home',
+              hint: 'Start by telling us about the property you own.',
+          }
+        : !hasDocuments
+          ? {
+                value: 'Upload documents',
+                hint: 'Add deeds, valuations and income proof to your file.',
+            }
+          : documentsCount < MIN_DOCUMENTS_FOR_REVIEW
+            ? {
+                  value: `Add ${MIN_DOCUMENTS_FOR_REVIEW - documentsCount} more document${MIN_DOCUMENTS_FOR_REVIEW - documentsCount === 1 ? '' : 's'}`,
+                  hint: `Aim for at least ${MIN_DOCUMENTS_FOR_REVIEW} documents so banks have what they need.`,
+              }
+            : {
+                  value: 'Review file',
+                  hint: 'Your file is ready — share it with your bank.',
+              };
+
     const highlights = [
         {
             label: 'Credit readiness',
@@ -57,20 +77,8 @@ export default function Dashboard({
         },
         {
             label: 'Next step',
-            value: !hasProperty
-                ? 'Add your home'
-                : !hasDocuments
-                  ? 'Upload documents'
-                  : documentsCount < MIN_DOCUMENTS_FOR_REVIEW
-                    ? `Add ${MIN_DOCUMENTS_FOR_REVIEW - documentsCount} more document${documentsCount === MIN_DOCUMENTS_FOR_REVIEW - 1 ? '' : 's'}`
-                    : 'Review file',
-            hint: !hasProperty
-                ? 'Start by telling us about the property you own.'
-                : !hasDocuments
-                  ? 'Add deeds, valuations and income proof to your file.'
-                  : documentsCount < MIN_DOCUMENTS_FOR_REVIEW
-                    ? `Aim for at least ${MIN_DOCUMENTS_FOR_REVIEW} documents so banks have what they need.`
-                    : 'Your file is ready — share it with your bank.',
+            value: nextStep.value,
+            hint: nextStep.hint,
             icon: Home,
         },
     ];

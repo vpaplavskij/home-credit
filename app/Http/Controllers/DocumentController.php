@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DocumentRenameRequest;
 use App\Models\Document;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Inertia\Response;
 class DocumentController extends Controller
 {
     /** The bundled example sheet, read from the storage root. */
-    private const EXAMPLE_FILE = 'buildng-tame-example-en.xlsx';
+    private const EXAMPLE_FILE = 'swedbank-cost-estimate-example.xlsx';
 
     /** Display name of the seeded example document. */
     private const EXAMPLE_NAME = 'Swedbank cost estimate';
@@ -86,13 +87,11 @@ class DocumentController extends Controller
     /**
      * Rename a document.
      */
-    public function update(Request $request, int $documentId): RedirectResponse
+    public function update(DocumentRenameRequest $request, int $documentId): RedirectResponse
     {
         $document = $request->user()->documents()->findOrFail($documentId);
 
-        $document->update($request->validate([
-            'name' => ['required', 'string', 'max:255'],
-        ]));
+        $document->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Document updated.')]);
 

@@ -17,11 +17,8 @@
                     }
                 }
 
-                const palette = '{{ $palette }}';
-
-                if (palette === 'terracotta' || palette === 'forest' || palette === 'steel') {
-                    document.documentElement.dataset.palette = palette;
-                }
+                // Shared by HandleAppearance, already normalised to a known palette.
+                document.documentElement.dataset.palette = '{{ $palette }}';
             })();
         </script>
 

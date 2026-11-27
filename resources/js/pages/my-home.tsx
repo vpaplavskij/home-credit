@@ -1,14 +1,12 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
 import {
-    ArrowUpRight,
     Building2,
     CalendarDays,
     CheckCircle2,
     Home,
     MapPin,
     Ruler,
-    ShieldCheck,
     Users,
 } from 'lucide-react';
 import PropertyController from '@/actions/App/Http/Controllers/PropertyController';
@@ -33,20 +31,23 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { propertyFormRows } from '@/lib/property-fields';
 import { myHome } from '@/routes';
 import type { Property } from '@/types';
 
-const checklist = [
-    { label: 'Ownership verified', done: true },
-    { label: 'Mortgage status confirmed', done: true },
-    { label: 'Valuation on file', done: true },
-    { label: 'Utility bills (3 months)', done: false },
-];
-
 export default function MyHome({ property }: { property: Property | null }) {
     const [open, setOpen] = useState(false);
+
+    const checklist = [
+        { label: 'Property details recorded', done: !!property },
+        { label: 'Owners listed', done: !!property?.owners },
+        { label: 'Purchase date on file', done: !!property?.purchased_at },
+        {
+            label: 'Size and rooms recorded',
+            done: property?.size_sqm != null && property.beds != null,
+        },
+    ];
+    const completedChecks = checklist.filter((item) => item.done).length;
 
     const details = [
         { icon: MapPin, label: 'Address', value: property?.address ?? '—' },
@@ -97,12 +98,14 @@ export default function MyHome({ property }: { property: Property | null }) {
                                     </CardDescription>
                                 </div>
                             </div>
-                            <Badge
-                                variant="secondary"
-                                className="hidden font-mono text-[11px] sm:inline-flex"
-                            >
-                                PROPERTY #HC-0042
-                            </Badge>
+                            {property ? (
+                                <Badge
+                                    variant="secondary"
+                                    className="hidden font-mono text-[11px] sm:inline-flex"
+                                >
+                                    PROPERTY #{property.id}
+                                </Badge>
+                            ) : null}
                         </div>
                     </CardHeader>
                     <CardContent className="flex flex-wrap gap-3">
@@ -200,18 +203,6 @@ export default function MyHome({ property }: { property: Property | null }) {
                                 </Form>
                             </DialogContent>
                         </Dialog>
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                                document
-                                    .getElementById('valuation')
-                                    ?.scrollIntoView({ behavior: 'smooth' })
-                            }
-                        >
-                            View valuation
-                            <ArrowUpRight className="size-4" />
-                        </Button>
                     </CardContent>
                 </Card>
 
@@ -248,13 +239,13 @@ export default function MyHome({ property }: { property: Property | null }) {
                     <Card className="gap-0 py-5">
                         <CardHeader className="flex-row items-center justify-between space-y-0 px-5">
                             <CardTitle className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
-                                Approval checklist
+                                File completeness
                             </CardTitle>
                             <Badge
                                 variant="secondary"
                                 className="font-mono text-[11px]"
                             >
-                                3/4
+                                {completedChecks}/{checklist.length}
                             </Badge>
                         </CardHeader>
                         <CardContent className="space-y-1 px-5 pt-2">
@@ -282,54 +273,6 @@ export default function MyHome({ property }: { property: Property | null }) {
                         </CardContent>
                     </Card>
                 </div>
-
-                {/* Valuation */}
-                <Card id="valuation" className="gap-0 py-5">
-                    <CardHeader className="flex-row items-center justify-between space-y-0 px-5">
-                        <div>
-                            <CardTitle className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
-                                Estimated valuation
-                            </CardTitle>
-                            <p className="mt-2 font-mono text-3xl font-semibold tracking-tight">
-                                $486,000
-                            </p>
-                        </div>
-                        <Badge
-                            variant="secondary"
-                            className="hidden items-center gap-1.5 sm:inline-flex"
-                        >
-                            <ShieldCheck className="size-3.5 text-emerald-500" />
-                            Verified Jan 2026
-                        </Badge>
-                    </CardHeader>
-                    <Separator className="bg-border/60" />
-                    <CardContent className="grid gap-4 sm:grid-cols-3">
-                        <div>
-                            <p className="text-xs text-muted-foreground">
-                                Market range
-                            </p>
-                            <p className="font-mono text-sm font-medium">
-                                $452,000 – $512,000
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-xs text-muted-foreground">
-                                Per square meter
-                            </p>
-                            <p className="font-mono text-sm font-medium">
-                                $2,613 / m²
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-xs text-muted-foreground">
-                                Comparable homes
-                            </p>
-                            <p className="font-mono text-sm font-medium">
-                                7 in 0.5 km radius
-                            </p>
-                        </div>
-                    </CardContent>
-                </Card>
             </div>
         </>
     );
