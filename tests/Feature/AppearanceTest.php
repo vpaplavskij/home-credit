@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Middleware\HandleAppearance;
+use App\Enums\Palette;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -25,7 +25,14 @@ class AppearanceTest extends TestCase
     {
         $response = $this->withUnencryptedCookies(['palette' => 'bogus'])->get('/');
 
-        $response->assertSee('data-palette="'.HandleAppearance::PALETTES[0].'"', false);
+        $response->assertSee('data-palette="'.Palette::DEFAULT->value.'"', false);
+    }
+
+    public function test_missing_palette_cookie_falls_back_to_the_default(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertSee('data-palette="'.Palette::DEFAULT->value.'"', false);
     }
 
     public function test_palette_is_shared_as_an_inertia_prop(): void
@@ -35,6 +42,16 @@ class AppearanceTest extends TestCase
         $response->assertViewHas(
             'page',
             fn (array $page) => $page['props']['palette'] === 'terracotta'
+        );
+    }
+
+    public function test_unknown_palette_falls_back_to_the_default_in_the_shared_prop(): void
+    {
+        $response = $this->withUnencryptedCookies(['palette' => 'bogus'])->get('/');
+
+        $response->assertViewHas(
+            'page',
+            fn (array $page) => $page['props']['palette'] === Palette::DEFAULT->value
         );
     }
 }

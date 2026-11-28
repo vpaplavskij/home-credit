@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useSyncExternalStore } from 'react';
-import { setCookie } from '@/lib/cookie';
-import { normalizePalette, type Palette } from '@/lib/palette';
+import { getCookieValue, setCookie } from '@/lib/cookie';
+import { DEFAULT_PALETTE, normalizePalette, type Palette } from '@/lib/palette';
 
 export type { Palette };
 
@@ -11,15 +11,11 @@ export type UsePaletteReturn = {
 };
 
 const listeners = new Set<() => void>();
-let currentPalette: Palette = 'steel';
+let currentPalette: Palette = DEFAULT_PALETTE;
 
-const getStoredPalette = (): Palette => {
-    if (typeof window === 'undefined') {
-        return 'steel';
-    }
-
-    return normalizePalette(localStorage.getItem('palette'));
-};
+/** The palette the browser stored in the cookie — the only palette store. */
+const getStoredPalette = (): Palette =>
+    normalizePalette(getCookieValue('palette'));
 
 const applyPalette = (palette: Palette): void => {
     if (typeof document === 'undefined') {
@@ -47,23 +43,21 @@ export function initializePalette(): void {
 }
 
 export function usePalette(): UsePaletteReturn {
-    // During SSR, resolve from the shared prop (HandleInertiaRequests reads the
-    // cookie server-side) so the snapshot matches the rendered data-palette.
     const { props } = usePage<{ palette?: string }>();
 
     const palette: Palette = useSyncExternalStore(
         subscribe,
         () => currentPalette,
-        () => normalizePalette(props.palette ?? null),
+        // Same store as the client snapshot: HandleAppearance reads the palette
+        // cookie server-side and shares the normalized value, so SSR markup and
+        // hydration resolve the same palette.
+        () => normalizePalette(props.palette ?? getCookieValue('palette')),
     );
 
     const updatePalette = (next: Palette): void => {
         currentPalette = next;
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('palette', next);
-
-        // Store in cookie for SSR...
+        // The cookie is what SSR reads, so it is the only thing to write.
         setCookie('palette', next);
 
         applyPalette(next);

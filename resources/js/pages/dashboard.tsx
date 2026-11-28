@@ -40,7 +40,7 @@ export default function Dashboard({
 
     const nextStep = !hasProperty
         ? {
-              value: 'Add your home',
+              value: 'Add your property',
               hint: 'Start by telling us about the property you own.',
           }
         : !hasDocuments
@@ -64,7 +64,7 @@ export default function Dashboard({
             value: fileComplete ? 'Ready' : '—',
             hint: fileComplete
                 ? 'Your file is complete and ready for bank review.'
-                : 'Calculated once your home profile and documents are on file.',
+                : 'Calculated once your property and documents are on file.',
             icon: ShieldCheck,
         },
         {
@@ -86,7 +86,7 @@ export default function Dashboard({
     const steps = [
         {
             stage: 'Step 1',
-            title: 'Add your home',
+            title: 'Add your property',
             description:
                 'Tell us about the property you own so we can assess it.',
             href: myHome(),
@@ -150,7 +150,7 @@ export default function Dashboard({
                         {!hasProperty && (
                             <Button asChild size="sm">
                                 <Link href={myHome()} prefetch>
-                                    Add my home
+                                    Add my property
                                 </Link>
                             </Button>
                         )}
